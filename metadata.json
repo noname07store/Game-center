@@ -1,0 +1,6 @@
+{
+  "name": "NONAME07 Game Center Pro",
+  "description": "NONAME07 Game Center Pro with Floating Game Overlay, real-time performance monitoring, foreground service telemetry, neon dark gaming aesthetic, and Room database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

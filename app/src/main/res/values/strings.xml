@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">NONAME07 Game Center Pro</string>
+    <string name="shortcut_library_short">Collection</string>
+    <string name="shortcut_library_long">Open Game Library</string>
+    <string name="shortcut_performance_short">Performance</string>
+    <string name="shortcut_performance_long">Performance Monitor</string>
+    <string name="shortcut_gaming_mode_short">Gaming Mode</string>
+    <string name="shortcut_gaming_mode_long">Gaming Mode Controls</string>
+    <string name="shortcut_settings_short">Settings</string>
+    <string name="shortcut_settings_long">Game Space Settings</string>
+</resources>
