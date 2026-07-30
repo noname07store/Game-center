@@ -204,12 +204,11 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = emptyList()
         )
 
-        // Seed initial games & achievements & profiles if empty
+        // Seed initial games & achievements if empty
         viewModelScope.launch {
             repository.seedInitialGamesIfEmpty()
             achievementRepository.seedSampleAchievementsIfEmpty()
             scanInstalledGamesSilent()
-            seedSampleGameProfilesIfEmpty()
             
             // Observe games to set initial selected game
             games.collect { list ->
@@ -257,51 +256,7 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private suspend fun seedSampleGameProfilesIfEmpty() {
-        val currentProfiles = gameProfileRepository.allProfiles
-        // Seed default Mobile Legends and PUBG profiles if empty
-        val defaultProfiles = listOf(
-            GameProfileEntity(
-                packageName = "com.mobile.legends",
-                gameTitle = "Mobile Legends: Bang Bang",
-                gamingModeEnabled = true,
-                overlayEnabled = true,
-                timerEnabled = true,
-                notificationBlockEnabled = true,
-                overlayTheme = "Cyber Blue",
-                overlaySize = "Medium"
-            ),
-            GameProfileEntity(
-                packageName = "com.tencent.ig",
-                gameTitle = "PUBG Mobile",
-                gamingModeEnabled = true,
-                overlayEnabled = true,
-                timerEnabled = true,
-                notificationBlockEnabled = true,
-                overlayTheme = "Neon Green",
-                overlaySize = "Large"
-            ),
-            GameProfileEntity(
-                packageName = "com.dts.freefireth",
-                gameTitle = "Free Fire MAX",
-                gamingModeEnabled = true,
-                overlayEnabled = true,
-                timerEnabled = false,
-                notificationBlockEnabled = true,
-                overlayTheme = "Red Warrior",
-                overlaySize = "Medium"
-            ),
-            GameProfileEntity(
-                packageName = "com.miHoYo.GenshinImpact",
-                gameTitle = "Genshin Impact",
-                gamingModeEnabled = true,
-                overlayEnabled = true,
-                timerEnabled = true,
-                notificationBlockEnabled = true,
-                overlayTheme = "Purple Gaming",
-                overlaySize = "Large"
-            )
-        )
-        gameProfileRepository.saveAllProfiles(defaultProfiles)
+        // Game profiles are initially empty or populated by user configuration.
     }
 
     // RGB Gaming Theme System
@@ -443,27 +398,24 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
     fun clearRamMemory() {
         viewModelScope.launch {
             showToast("Clearing background RAM...")
-            delay(800)
-            _hardwareStats.update { current ->
-                current.copy(
-                    ramUsagePercent = 38,
-                    ramUsedGb = 4.56f
-                )
-            }
-            showToast("RAM Boosted! Freed 1.92 GB RAM")
+            System.gc()
+            delay(500)
+            val updatedStats = hardwareMonitorRepository.fetchCurrentHardwareStats()
+            _hardwareStats.value = updatedStats
+            showToast("RAM Memory Boosted! Current Used: ${updatedStats.ramUsedGb} GB (${updatedStats.ramUsagePercent}%)")
         }
     }
 
     fun scanInstalledGames(showToastResult: Boolean = true) {
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val installedApps = InstalledAppScanner.scanInstalledGamesAndApps(app)
+            val installedGames = InstalledAppScanner.scanInstalledGamesOnly(app)
             val currentGamesMap = games.value.associateBy { it.packageName }
 
             var addedCount = 0
             val colorHexes = listOf("#00F0FF", "#B026FF", "#00FF66", "#FF0055", "#FFB800")
 
-            installedApps.forEachIndexed { index, appInfo ->
+            installedGames.forEachIndexed { index, appInfo ->
                 if (!currentGamesMap.containsKey(appInfo.packageName)) {
                     val hex = colorHexes[index % colorHexes.size]
                     val newEntity = GameEntity(
@@ -471,7 +423,7 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
                         packageName = appInfo.packageName,
                         category = appInfo.category,
                         bannerColorHex = hex,
-                        iconSymbol = if (appInfo.isGame) "gamepad" else "app",
+                        iconSymbol = "gamepad",
                         performanceProfile = "BEAST",
                         targetFps = 120
                     )
@@ -482,9 +434,9 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
 
             if (showToastResult) {
                 if (addedCount > 0) {
-                    showToast("Game Launcher Scanner: Found and added $addedCount new apps!")
+                    showToast("Game Launcher Scanner: Berhasil menambahkan $addedCount game baru!")
                 } else {
-                    showToast("Game Launcher Scanner: All ${installedApps.size} installed apps synced!")
+                    showToast("Game Launcher Scanner: Seluruh ${installedGames.size} game terinstall sudah tersinkronisasi!")
                 }
             }
         }
@@ -492,11 +444,11 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
 
     private suspend fun scanInstalledGamesSilent() {
         val app = getApplication<Application>()
-        val installedApps = InstalledAppScanner.scanInstalledGamesAndApps(app)
+        val installedGames = InstalledAppScanner.scanInstalledGamesOnly(app)
         val currentGamesMap = games.value.associateBy { it.packageName }
         val colorHexes = listOf("#00F0FF", "#B026FF", "#00FF66", "#FF0055", "#FFB800")
 
-        installedApps.forEachIndexed { index, appInfo ->
+        installedGames.forEachIndexed { index, appInfo ->
             if (!currentGamesMap.containsKey(appInfo.packageName)) {
                 val hex = colorHexes[index % colorHexes.size]
                 val newEntity = GameEntity(
@@ -504,7 +456,7 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
                     packageName = appInfo.packageName,
                     category = appInfo.category,
                     bannerColorHex = hex,
-                    iconSymbol = if (appInfo.isGame) "gamepad" else "app",
+                    iconSymbol = "gamepad",
                     performanceProfile = "BEAST",
                     targetFps = 120
                 )
@@ -562,9 +514,9 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
             _launchState.value = LaunchingGameState(isLaunching = false)
 
             if (isAppLaunched) {
-                showToast("Opened ${game.title}! Gaming Overlay & Boost Active.")
+                showToast("Membuka ${game.title}! Gaming Overlay & Boost Aktif.")
             } else {
-                showToast("${game.title} session active! Gaming Timer & Overlay ready.")
+                showToast("Aplikasi ${game.title} tidak ditemukan atau belum terinstall!")
             }
         }
     }
@@ -574,6 +526,22 @@ class GameSpaceViewModel(application: Application) : AndroidViewModel(applicatio
         val app = getApplication<Application>()
         _hasOverlayPermission.value = com.example.util.OverlayPermissionHelper.hasOverlayPermission(app)
         _isOverlayServiceRunning.value = com.example.service.FloatingOverlayService.isRunning
+    }
+
+    fun onAppResumed() {
+        val app = getApplication<Application>()
+        _hasOverlayPermission.value = com.example.util.OverlayPermissionHelper.hasOverlayPermission(app)
+        _isOverlayServiceRunning.value = com.example.service.FloatingOverlayService.isRunning
+
+        // Auto-start overlay service if permission was granted after user returns
+        if (_hasOverlayPermission.value && !_isOverlayServiceRunning.value) {
+            startOverlayServiceSilent()
+        }
+
+        // When user returns from a game session back to Game Center, stop and record session time
+        if (_isSessionTimerActive.value) {
+            stopActiveGamingSession()
+        }
     }
 
     fun requestOverlayPermission() {

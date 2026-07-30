@@ -66,6 +66,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        viewModel.checkOverlayPermission()
+        viewModel.onAppResumed()
+    }
+
     override fun onStop() {
         super.onStop()
         if (viewModel.isAutoLockOnCloseEnabled.value && viewModel.isAppLockEnabled.value) {

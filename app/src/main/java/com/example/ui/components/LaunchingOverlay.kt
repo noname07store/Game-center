@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -373,7 +374,7 @@ fun GlitchText(
                 color = Color(0xFFFF0055).copy(alpha = 0.7f),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                modifier = Modifier.padding(start = (offsetX + 2).dp, top = (offsetY - 1).dp)
+                modifier = Modifier.offset(x = (offsetX + 2).dp, y = (offsetY - 1).dp)
             )
 
             // Cyan Shadow Glitch Layer
@@ -384,7 +385,7 @@ fun GlitchText(
                 color = Color(0xFF00F0FF).copy(alpha = 0.7f),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
-                modifier = Modifier.padding(start = (offsetX - 2).dp, top = (offsetY + 1).dp)
+                modifier = Modifier.offset(x = (offsetX - 2).dp, y = (offsetY + 1).dp)
             )
         }
 

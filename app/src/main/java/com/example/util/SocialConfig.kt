@@ -83,18 +83,24 @@ object SocialConfig {
 
     fun openUrl(context: Context, url: String, appPackage: String? = null) {
         if (url.isBlank()) return
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            if (appPackage != null) {
-                intent.setPackage(appPackage)
-            }
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-        } catch (_: Exception) {
-            // Fallback to browser if native app isn't installed or fails
+        var success = false
+        if (!appPackage.isNullOrBlank()) {
             try {
-                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                browserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                    setPackage(appPackage)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+                success = true
+            } catch (_: Exception) {
+                // Native app not installed or refused intent
+            }
+        }
+        if (!success) {
+            try {
+                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
                 context.startActivity(browserIntent)
             } catch (_: Exception) {}
         }

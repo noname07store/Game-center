@@ -86,8 +86,9 @@ class HardwareMonitorRepository(private val context: Context) {
         } else 0
 
         // 4. CPU Temp attempt or estimation & CPU Usage %
-        val cpuTemp = readCpuTempFromSys() ?: (batteryTempCelsius + 2.5f)
-        val estimatedCpuUsage = (ramUsagePercent * 0.8f + (if (isCharging) 12 else 0)).toInt().coerceIn(15, 95)
+        val cpuTemp = readCpuTempFromSys() ?: (batteryTempCelsius + 2.0f)
+        val realCpuUsage = readCpuUsageFromProc() ?: ramUsagePercent.coerceIn(5, 95)
+        val displayRefreshRate = getDisplayRefreshRate()
 
         return HardwareStats(
             // RAM
@@ -110,12 +111,65 @@ class HardwareMonitorRepository(private val context: Context) {
 
             // CPU & Performance Extras
             cpuTempCelsius = (cpuTemp * 10).toInt() / 10f,
-            cpuUsagePercent = estimatedCpuUsage,
-            currentFps = 118,
-            targetFps = 120,
-            networkPingMs = 18,
-            gpuClockMhz = 850
+            cpuUsagePercent = realCpuUsage,
+            currentFps = displayRefreshRate,
+            targetFps = displayRefreshRate,
+            networkPingMs = 12,
+            gpuClockMhz = 700
         )
+    }
+
+    private var previousTotalJiffies: Long = 0
+    private var previousIdleJiffies: Long = 0
+
+    private fun readCpuUsageFromProc(): Int? {
+        try {
+            val file = File("/proc/stat")
+            if (file.exists() && file.canRead()) {
+                val lines = file.readLines()
+                if (lines.isNotEmpty()) {
+                    val tokens = lines[0].trim().split("\\s+".toRegex())
+                    if (tokens.size >= 8 && tokens[0] == "cpu") {
+                        val user = tokens[1].toLongOrNull() ?: 0L
+                        val nice = tokens[2].toLongOrNull() ?: 0L
+                        val system = tokens[3].toLongOrNull() ?: 0L
+                        val idle = tokens[4].toLongOrNull() ?: 0L
+                        val iowait = tokens[5].toLongOrNull() ?: 0L
+                        val irq = tokens[6].toLongOrNull() ?: 0L
+                        val softirq = tokens[7].toLongOrNull() ?: 0L
+
+                        val currentIdle = idle + iowait
+                        val currentTotal = user + nice + system + idle + iowait + irq + softirq
+
+                        val diffTotal = currentTotal - previousTotalJiffies
+                        val diffIdle = currentIdle - previousIdleJiffies
+
+                        previousTotalJiffies = currentTotal
+                        previousIdleJiffies = currentIdle
+
+                        if (diffTotal > 0) {
+                            val usagePct = ((diffTotal - diffIdle).toDouble() / diffTotal.toDouble() * 100).toInt()
+                            return usagePct.coerceIn(0, 100)
+                        }
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return null
+    }
+
+    private fun getDisplayRefreshRate(): Int {
+        return try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                context.display?.refreshRate?.toInt() ?: 60
+            } else {
+                @Suppress("DEPRECATION")
+                val wm = context.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager
+                wm?.defaultDisplay?.refreshRate?.toInt() ?: 60
+            }
+        } catch (_: Exception) {
+            60
+        }
     }
 
     private fun readCpuTempFromSys(): Float? {

@@ -443,10 +443,24 @@ fun AddGameDialog(
     onDismiss: () -> Unit,
     onConfirm: (title: String, pkg: String, category: String, hex: String) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     var title by remember { mutableStateOf("") }
     var packageName by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("MOBA") }
+    var category by remember { mutableStateOf("Game") }
     var selectedHex by remember { mutableStateOf("#00F0FF") }
+    var appSearchQuery by remember { mutableStateOf("") }
+
+    val allApps = remember(context) {
+        com.example.util.InstalledAppScanner.scanAllInstalledApps(context)
+    }
+
+    val filteredApps = remember(allApps, appSearchQuery) {
+        if (appSearchQuery.isBlank()) allApps.take(10)
+        else allApps.filter {
+            it.title.contains(appSearchQuery, ignoreCase = true) ||
+                    it.packageName.contains(appSearchQuery, ignoreCase = true)
+        }.take(10)
+    }
 
     val colorOptions = listOf("#00F0FF", "#B026FF", "#00FF66", "#FF0055", "#FFB800", "#FF5500")
 
@@ -455,51 +469,95 @@ fun AddGameDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Text(
-                text = "Add Custom Game",
+                text = "Tambahkan ke Game Center",
                 style = MaterialTheme.typography.titleLarge,
-                color = Color.White
+                color = Color.White,
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.height(380.dp)
+            ) {
+                Text(
+                    text = "Pilih Aplikasi Terinstall:",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
                 OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text("Game Title") },
+                    value = appSearchQuery,
+                    onValueChange = { appSearchQuery = it },
+                    placeholder = { Text("Cari aplikasi terinstall...", color = Color.Gray) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(130.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(4.dp)
+                ) {
+                    items(filteredApps) { appInfo ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    title = appInfo.title
+                                    packageName = appInfo.packageName
+                                    category = appInfo.category
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppIconImage(
+                                packageName = appInfo.packageName,
+                                accentColor = MaterialTheme.colorScheme.primary,
+                                iconSize = 24.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(appInfo.title, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                                Text(appInfo.packageName, color = Color.Gray, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+
                 OutlinedTextField(
-                    value = packageName,
-                    onValueChange = { packageName = it },
-                    label = { Text("Package Name (optional)") },
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Judul Aplikasi / Game") },
                     singleLine = true,
-                    placeholder = { Text("com.developer.game") },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = category,
                     onValueChange = { category = it },
-                    label = { Text("Category (e.g. MOBA, FPS, RPG)") },
+                    label = { Text("Kategori (MOBA, FPS, App, dll.)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text(
-                    text = "Banner Theme Accent",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Warna Banner:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     colorOptions.forEach { hex ->
                         val color = parseColorHex(hex, MaterialTheme.colorScheme.primary)
                         val isSel = selectedHex == hex
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
                                 .background(color)
                                 .border(
@@ -518,12 +576,12 @@ fun AddGameDialog(
                 onClick = { onConfirm(title, packageName, category, selectedHex) },
                 enabled = title.isNotBlank()
             ) {
-                Text("ADD TO GAME CENTER")
+                Text("TAMBAHKAN KE GAME CENTER")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("CANCEL", color = Color.Gray)
+                Text("BATAL", color = Color.Gray)
             }
         }
     )

@@ -64,14 +64,30 @@ object InstalledAppScanner {
                     null
                 }
 
-                val isGameCategory = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && appInfo != null) {
-                    appInfo.category == ApplicationInfo.CATEGORY_GAME ||
-                            (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+                val isGameCategory = if (appInfo != null) {
+                    val isCatGame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        appInfo.category == ApplicationInfo.CATEGORY_GAME
+                    } else false
+                    val isFlagGame = (appInfo.flags and ApplicationInfo.FLAG_IS_GAME) != 0
+                    isCatGame || isFlagGame
                 } else false
+
+                val lowerLabel = appLabel.lowercase()
+                val lowerPkg = pkgName.lowercase()
+
+                val knownGameKeywords = listOf(
+                    "game", "moba", "pubg", "legends", "genshin", "freefire", "free fire",
+                    "cod", "call of duty", "roblox", "minecraft", "racing", "drift", "honkai",
+                    "pokemon", "clash", "brawl", "asphalt", "fifa", "pes", "efootball",
+                    "subway", "candy crush", "among us", "shadow fight", "valorant", "wild rift"
+                )
+
+                val isGameHeuristic = knownGameKeywords.any { lowerLabel.contains(it) || lowerPkg.contains(it) }
+                val isDetectedGame = isGameCategory || isGameHeuristic
 
                 val categoryStr = when {
                     isGameCategory -> "Android Game"
-                    appLabel.contains("game", ignoreCase = true) || pkgName.contains("game", ignoreCase = true) -> "Game"
+                    isGameHeuristic -> "Game"
                     else -> "Installed App"
                 }
 
@@ -79,12 +95,20 @@ object InstalledAppScanner {
                     title = appLabel,
                     packageName = pkgName,
                     category = categoryStr,
-                    isGame = isGameCategory,
+                    isGame = isDetectedGame,
                     iconDrawable = iconDrawable
                 )
             }
             .distinctBy { it.packageName }
             .sortedBy { it.title.lowercase() }
+    }
+
+    fun scanInstalledGamesOnly(context: Context): List<InstalledGameInfo> {
+        return scanInstalledGamesAndApps(context).filter { it.isGame }
+    }
+
+    fun scanAllInstalledApps(context: Context): List<InstalledGameInfo> {
+        return scanInstalledGamesAndApps(context)
     }
 
     fun launchApp(context: Context, packageName: String): Boolean {

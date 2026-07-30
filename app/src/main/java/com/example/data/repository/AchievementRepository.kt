@@ -29,33 +29,6 @@ class AchievementRepository(private val achievementDao: AchievementDao) {
     }
 
     suspend fun seedSampleAchievementsIfEmpty() {
-        // Seeds default popular game achievements if database table is empty
-        val sample = listOf(
-            AchievementEntity(
-                gameName = "Mobile Legends",
-                rank = "Mythic Glory",
-                level = 85,
-                winCount = 184,
-                loseCount = 52,
-                notes = "Main hero Ling & Fanny. Season 31 Solo Rank push!"
-            ),
-            AchievementEntity(
-                gameName = "PUBG Mobile",
-                rank = "Ace Dominator",
-                level = 72,
-                winCount = 95,
-                loseCount = 35,
-                notes = "Squad Erangel rush, KD 4.25. M416 + Kar98k loadout."
-            ),
-            AchievementEntity(
-                gameName = "Genshin Impact",
-                rank = "AR 60 World 8",
-                level = 90,
-                winCount = 36,
-                loseCount = 0,
-                notes = "Abyss 36 stars clear with Raiden National & Neuvillette Hyper."
-            )
-        )
-        sample.forEach { achievementDao.insertAchievement(it) }
+        // Achievements are initially empty. Data originates strictly from user inputs or real game activity.
     }
 }

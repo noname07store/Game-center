@@ -80,11 +80,7 @@ class ScreenshotScannerRepository(
             e.printStackTrace()
         }
 
-        // Always supplement with realistic demo screenshots so gallery is never empty
-        if (list.size < 3) {
-            list.addAll(getDemoScreenshots())
-        }
-
+        // Only return actual screenshots captured on device
         list.sortedByDescending { it.dateAddedMillis }
     }
 
@@ -100,51 +96,7 @@ class ScreenshotScannerRepository(
         }
     }
 
-    private fun getDemoScreenshots(): List<ScreenshotItem> {
-        val now = System.currentTimeMillis()
-        return listOf(
-            ScreenshotItem(
-                id = 9001,
-                uri = Uri.parse("https://picsum.photos/seed/mlbb_mvp/1080/1920"),
-                title = "NONAME07_MLBB_MVP_Victory.png",
-                gameName = "Mobile Legends",
-                dateAddedMillis = now - (1000 * 60 * 30),
-                sizeBytes = 2450000L
-            ),
-            ScreenshotItem(
-                id = 9002,
-                uri = Uri.parse("https://picsum.photos/seed/mlbb_savage/1080/1920"),
-                title = "NONAME07_MLBB_Savage_Maniac.png",
-                gameName = "Mobile Legends",
-                dateAddedMillis = now - (1000 * 60 * 60 * 5),
-                sizeBytes = 3120000L
-            ),
-            ScreenshotItem(
-                id = 9003,
-                uri = Uri.parse("https://picsum.photos/seed/pubg_dinner/1080/1920"),
-                title = "NONAME07_PUBG_Winner_Dinner.png",
-                gameName = "PUBG Mobile",
-                dateAddedMillis = now - (1000 * 60 * 60 * 24),
-                sizeBytes = 2890000L
-            ),
-            ScreenshotItem(
-                id = 9004,
-                uri = Uri.parse("https://picsum.photos/seed/pubg_ace/1080/1920"),
-                title = "NONAME07_PUBG_AceTier_Rankup.png",
-                gameName = "PUBG Mobile",
-                dateAddedMillis = now - (1000 * 60 * 60 * 48),
-                sizeBytes = 2750000L
-            ),
-            ScreenshotItem(
-                id = 9005,
-                uri = Uri.parse("https://picsum.photos/seed/genshin_domain/1080/1920"),
-                title = "NONAME07_Genshin_Artifact_Clear.png",
-                gameName = "Genshin Impact",
-                dateAddedMillis = now - (1000 * 60 * 60 * 72),
-                sizeBytes = 3400000L
-            )
-        )
-    }
+    private fun getDemoScreenshots(): List<ScreenshotItem> = emptyList()
 
     suspend fun toggleFavorite(uri: Uri, isCurrentlyFavorite: Boolean) {
         val uriStr = uri.toString()
